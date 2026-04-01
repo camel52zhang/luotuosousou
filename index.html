@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐫 骆驼导航 · 聚合搜索</title>
+    <!-- Bootstrap 5 核心 (仅用布局与按钮基础) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 图标库 (丰富图标) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #e6f0fa 0%, #c9ddf0 100%);
+            /* 轻量噪点纹理 (增加细节) */
+            background-image: radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+                              radial-gradient(circle at 70% 60%, rgba(255, 255, 245, 0.15) 1px, transparent 1px);
+            background-size: 40px 40px, 60px 60px;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            position: relative;
+        }
+
+        /* 装饰浮动元素 (增加趣味) */
+        body::before {
+            content: "🐫";
+            position: absolute;
+            top: 12%;
+            left: 8%;
+            font-size: 6rem;
+            opacity: 0.1;
+            rotate: -10deg;
+            transform: rotate(-5deg);
+            pointer-events: none;
+        }
+        body::after {
+            content: "🌙";
+            position: absolute;
+            bottom: 10%;
+            right: 8%;
+            font-size: 5rem;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+
+        /* 主卡片容器 */
+        .search-panel {
+            width: 100%;
+            max-width: 820px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 毛玻璃主面板 */
+        .search-bar {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border-radius: 64px 64px 48px 48px;
+            padding: 2.5rem 2.8rem 2.2rem;
+            box-shadow: 0 30px 50px -20px rgba(30, 60, 90, 0.3),
+                        0 8px 20px -6px rgba(0, 20, 40, 0.1),
+                        inset 0 1px 2px rgba(255,255,255,0.6);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: box-shadow 0.3s, transform 0.2s;
+        }
+
+        .search-bar:hover {
+            box-shadow: 0 40px 60px -18px rgba(0, 70, 120, 0.4);
+        }
+
+        /* 导航标题 */
+        .brand-title {
+            text-align: center;
+            margin-bottom: 1.8rem;
+            font-size: 3rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: #1d3b5c;
+            text-shadow: 2px 4px 10px rgba(255,255,240,0.6), 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .brand-title span {
+            background: linear-gradient(135deg, #295e7a, #173e54);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 700;
+            filter: drop-shadow(0 4px 6px #cde1f0);
+        }
+
+        .brand-title i {
+            font-size: 2.8rem;
+            color: #b37b48;
+            filter: drop-shadow(2px 6px 8px rgba(150, 100, 30, 0.2));
+        }
+
+        /* 搜索输入框区域 */
+        #searchForm {
+            position: relative;
+            margin-bottom: 2.2rem;
+        }
+
+        /* 放大镜装饰 (放在input内) */
+        .search-icon {
+            position: absolute;
+            left: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #5f7f9f;
+            font-size: 1.2rem;
+            opacity: 0.7;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        #searchInput {
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 48px !important;
+            padding: 1.2rem 1.8rem 1.2rem 3.5rem;  /* 左侧留出图标位 */
+            font-size: 1.25rem;
+            box-shadow: 0 8px 20px -8px rgba(0, 40, 70, 0.2), 
+                        inset 0 2px 6px rgba(0,0,0,0.02), 
+                        inset 0 0 0 1px rgba(255,255,255,0.8);
+            transition: all 0.25s;
+            width: 100%;
+            color: #1f3a4c;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+
+        #searchInput:focus {
+            background: #ffffff;
+            box-shadow: 0 12px 28px -12px rgba(0, 110, 190, 0.5), 
+                        inset 0 2px 8px rgba(0,60,100,0.05), 
+                        0 0 0 3px rgba(255,255,255,0.8);
+            outline: none;
+            transform: scale(1.01);
+        }
+
+        #searchInput::placeholder {
+            color: #7e99b0;
+            font-weight: 300;
+            font-size: 1.1rem;
+            opacity: 0.7;
+        }
+
+        /* 标签栏: 更现代、间距舒适 */
+        .search-tab {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8rem 0.6rem;
+            margin-top: 0.8rem;
+        }
+
+        /* 引擎按钮 — 饱满胶囊 + 微妙玻璃感 */
+        .search-link {
+            padding: 0.65rem 1.8rem;
+            border-radius: 40px !important;
+            font-size: 1rem;
+            font-weight: 550;
+            color: #1e3f5a;
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            transition: all 0.18s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px -6px rgba(0, 50, 70, 0.2);
+            letter-spacing: 0.2px;
+        }
+
+        .search-link i {
+            font-size: 1.2rem;
+            color: #2d577b;
+            transition: color 0.2s;
+        }
+
+        /* 悬浮效果 */
+        .search-link:hover {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(135, 185, 225, 0.9);
+            color: #0b3853;
+            transform: translateY(-3px);
+            box-shadow: 0 12px 18px -12px rgba(0, 110, 180, 0.4);
+        }
+
+        .search-link:hover i {
+            color: #0f6090;
+        }
+
+        /* 激活状态: 更鲜明的渐变背景 */
+        .search-link.active {
+            background: linear-gradient(115deg, #ffffff, #ecf6ff);
+            border-color: #b2d6f0;
+            color: #09466b;
+            font-weight: 600;
+            box-shadow: 0 10px 16px -8px #2d82b5, 0 0 0 1px rgba(255,255,255,0.7);
+        }
+
+        .search-link.active i {
+            color: #1d74b5;
+        }
+
+        /* 底部脚注 */
+        .credit-note {
+            text-align: center;
+            margin-top: 2rem;
+            color: #4d6f8c;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            backdrop-filter: blur(2px);
+            padding: 0.5rem 1rem;
+            border-radius: 60px;
+            background: rgba(255,255,240,0.2);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .credit-note i {
+            color: #cc7f4a;
+            margin: 0 2px;
+        }
+
+        /* 移动端微调 */
+        @media (max-width: 550px) {
+            .search-bar {
+                padding: 1.8rem 1.5rem;
+                border-radius: 48px 48px 36px 36px;
+            }
+            .brand-title {
+                font-size: 2.4rem;
+                gap: 4px;
+            }
+            .brand-title i {
+                font-size: 2.2rem;
+            }
+            #searchInput {
+                padding: 1rem 1rem 1rem 3rem;
+                font-size: 1rem;
+            }
+            .search-link {
+                padding: 0.5rem 1.2rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* 保留百度的“特别图标”原样，但微调使其更和谐 */
+        .fa-bootstrap {
+            color: #6f42c1 !important;  /* bootstrap紫色 — 作为百度彩蛋，保留原有特色 */
+        }
+        .search-link.active .fa-bootstrap {
+            color: #5a32a0 !important;
+        }
+        /* 雅虎(yandex)图标保留红色韵味 */
+        .fa-yandex {
+            color: #e6422e !important;
+        }
+        /* github保留暗色 */
+        .fa-github {
+            color: #24292e !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="search-panel">
+    <!-- 毛玻璃主容器 (id不变, 保证js逻辑) -->
+    <div class="search-bar" id="searchBarContainer">
+
+        <!-- 品牌标题: 骆驼🐫导航 (醒目) -->
+        <div class="brand-title">
+            <i class="fas fa-camel"></i>
+            <span>🐫 骆驼导航</span>
+        </div>
+
+        <!-- 搜索表单 (带放大镜图标) -->
+        <form id="searchForm">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="searchInput" class="form-control" 
+                   placeholder="输入关键词，回车即搜" 
+                   autofocus>
+        </form>
+
+        <!-- 搜索引擎标签 (完全保留原始链接, 仅美化) -->
+        <div class="search-tab">
+            <a href="javascript:void(0);" data-url="https://www.google.com/search?q=" 
+               class="btn btn-link btn-sm btn-rounded search-link active" data-name="谷歌">
+                <i class="fab fa-google" aria-hidden="true"></i>&nbsp;谷歌
+            </a>
+            <a href="javascript:void(0);" data-url="https://www.bing.com/search?q=" 
+               class="btn btn-link btn-sm btn-rounded search-link" data-name="Bing">
+                <i class="fas fa-search-plus" aria-hidden="true"></i>&nbsp;Bing
+            </a>
+            <a href="javascript:void(0);" data-url="https://www.baidu.com/s?wd=" 
+               class="btn btn-link btn-sm btn-rounded search-link" data-name="百度">
+                <i class="fab fa-bootstrap" aria-hidden="true"></i>&nbsp;百度
+            </a>
+            <a href="javascript:void(0);" data-url="https://yandex.com/search/?text=" 
+               class="btn btn-link btn-sm btn-rounded search-link" data-name="Yandex">
+                <i class="fab fa-yandex" aria-hidden="true"></i>&nbsp;Yandex
+            </a>
+            <a href="javascript:void(0);" data-url="https://github.com/search?q=" 
+               class="btn btn-link btn-sm btn-rounded search-link" data-name="Github">
+                <i class="fab fa-github" aria-hidden="true"></i>&nbsp;Github
+            </a>
+        </div>
+    </div>
+
+    <!-- 美化脚注 (保留原有提示) -->
+    <div class="credit-note">
+        <i class="fas fa-camel"></i> 点击标签切换·回车在新标签页打开 <i class="fas fa-camel"></i>
+    </div>
+</div>
+
+<!-- 功能脚本 (回车搜索改为新标签页) -->
+<script>
+    (function() {
+        const searchInput = document.getElementById('searchInput');
+        const searchForm = document.getElementById('searchForm');
+        const searchLinks = document.querySelectorAll('.search-link');
+
+        // 确保初始active存在
+        (function ensureActive() {
+            let hasActive = Array.from(searchLinks).some(link => link.classList.contains('active'));
+            if (!hasActive && searchLinks.length) {
+                searchLinks[0].classList.add('active');
+            }
+        })();
+
+        function getActiveLink() {
+            return document.querySelector('.search-link.active') || (searchLinks[0] && (searchLinks[0].classList.add('active'), searchLinks[0]));
+        }
+
+        function setActiveLink(link) {
+            searchLinks.forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+        }
+
+        function performSearch(engineUrl, openInNewWindow = false) {
+            let keyword = searchInput.value.trim();
+            if (!keyword) {
+                searchInput.style.backgroundColor = '#fff5f0';
+                setTimeout(() => searchInput.style.backgroundColor = '', 200);
+                searchInput.focus();
+                return false;
+            }
+            const fullUrl = engineUrl + encodeURIComponent(keyword);
+            if (openInNewWindow) {
+                window.open(fullUrl, '_blank');
+            } else {
+                window.location.href = fullUrl;
+            }
+            return true;
+        }
+
+        function handleLinkClick(e) {
+            const link = e.currentTarget;
+            const engineUrl = link.dataset.url;
+            if (!engineUrl) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const openNew = e.ctrlKey || e.metaKey || e.button === 1;
+            setActiveLink(link);
+
+            if (searchInput.value.trim() !== '') {
+                performSearch(engineUrl, openNew);
+            } else {
+                searchInput.style.backgroundColor = '#eef5fc';
+                setTimeout(() => searchInput.style.backgroundColor = '', 300);
+                searchInput.focus();
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const activeLink = getActiveLink();
+            if (!activeLink) return;
+            const engineUrl = activeLink.dataset.url;
+            if (!engineUrl) return;
+            if (!searchInput.value.trim()) {
+                searchInput.style.backgroundColor = '#fee';
+                setTimeout(() => searchInput.style.backgroundColor = '', 200);
+                searchInput.focus();
+                return;
+            }
+            // 【修改点】回车搜索强制在新标签页打开
+            window.open(engineUrl + encodeURIComponent(searchInput.value.trim()), '_blank');
+        }
+
+        // 绑定事件
+        searchLinks.forEach(link => {
+            link.addEventListener('click', handleLinkClick);
+            link.addEventListener('auxclick', (e) => e.preventDefault());  // 阻止中键默认行为
+        });
+        searchForm.addEventListener('submit', handleFormSubmit);
+
+        // 动态更新title提示
+        searchLinks.forEach(link => {
+            const name = link.dataset.name || '引擎';
+            link.title = `切换到 ${name}`;
+        });
+    })();
+</script>
+
+</body>
+</html>
